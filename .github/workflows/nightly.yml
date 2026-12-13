@@ -1,0 +1,49 @@
+# Nightly check of main and the main-red issue (AM2 M8; KIT-OVERRIDES O16, O20 rule 5, O22, O24). Core file.
+name: nightly
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: nightly-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: V1 checks and the self-test on main
+        env:
+          PYTHONPATH: .harness/core
+        run: |
+          python -m pip install -q -r requirements-dev.txt
+          python -m harness.cli config-gate --root .
+          for c in format_check lint typecheck test mutation_test; do python -m harness.cli run $c; done
+          python -m harness.cli lint-rules
+          python .harness/core/self-test/run.py
+  report:
+    name: nightly-report
+    needs: checks
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Open or close main-red; report merges by a person
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONPATH: .harness/core
+          RESULT: ${{ needs.checks.result }}
+        run: python -m harness.cli nightly-report --result "$RESULT"

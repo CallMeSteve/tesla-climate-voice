@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "rule_changed", "what_it_allowed_before", "what_it_allows_after", "risk"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["pass", "reject"]},
+    "rule_changed": {"type": "string"},
+    "what_it_allowed_before": {"type": "string"},
+    "what_it_allows_after": {"type": "string"},
+    "risk": {"type": "string", "enum": ["low", "medium", "high"]}
+  }
+}
