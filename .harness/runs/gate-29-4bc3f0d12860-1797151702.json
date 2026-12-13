@@ -1,0 +1,21 @@
+{
+ "pr_number": 29,
+ "change_class": "unknown",
+ "decision": "refuse",
+ "reason": [
+  "check-missing:change-class",
+  "check-missing:config-gate",
+  "check-missing:core-lint",
+  "check-missing:pr-size",
+  "check-missing:ratchets",
+  "check-missing:regression-proof",
+  "check-missing:retry-cap",
+  "check-missing:secret-scan",
+  "check-missing:test-integrity",
+  "check-missing:v1-checks",
+  "check-not-green:self-test",
+  "class-missing"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:48:22.562664+00:00"
+}
