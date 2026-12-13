@@ -1,0 +1,24 @@
+{
+ "run_id": 49088150377,
+ "task_id": 15,
+ "commit_sha": "3cd15e6af8276d3704a95f189195928034dddde9",
+ "diff_stat": {
+  "additions": 5,
+  "deletions": 0,
+  "changed_files": 2
+ },
+ "check_exit_codes": {
+  "pr-size": "success",
+  "retry-cap": "success",
+  "config-gate": "success",
+  "regression-proof": "success",
+  "assertions": "success",
+  "ratchets": "failure",
+  "v1-checks": "success",
+  "classify": "success",
+  "secret-scan": "success",
+  "revert": "success",
+  "core-lint": "success"
+ },
+ "timestamp": "2026-12-13T08:39:26Z"
+}
