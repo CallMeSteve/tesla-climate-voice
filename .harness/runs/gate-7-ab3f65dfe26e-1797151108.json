@@ -1,0 +1,11 @@
+{
+ "pr_number": 7,
+ "change_class": "product",
+ "decision": "refuse",
+ "reason": [
+  "check-not-green:ratchets",
+  "check-not-green:v1-checks"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:38:28.712281+00:00"
+}
