@@ -1,0 +1,13 @@
+{
+ "pr_number": 26,
+ "change_class": "mixed",
+ "decision": "refuse",
+ "reason": [
+  "check-not-green:change-class",
+  "check-not-green:classify",
+  "check-not-green:ratchets",
+  "class-mixed"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:40:30.054122+00:00"
+}
