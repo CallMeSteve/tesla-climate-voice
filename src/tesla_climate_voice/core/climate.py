@@ -33,7 +33,7 @@ def clamp_temp(value: float) -> float:
 
 def plan_commands(intent_name: str) -> tuple[Command, ...]:
     """Return the commands for one intent. An unknown intent gives no command."""
-    target = TARGET_TEMP_C.get(intent_name)
+    target = TARGET_TEMP_C.get(intent_name.strip())
     if target is None:
         return ()
     temp = clamp_temp(target)
