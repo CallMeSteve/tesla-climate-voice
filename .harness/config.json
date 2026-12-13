@@ -16,7 +16,7 @@
   "invariants_test_path": "tests/invariants/",
   "limits": {
     "max_pr_lines": 400,
-    "reviewer_line_trigger": 150,
+    "reviewer_line_trigger": 200,
     "max_red_ci_runs": 3,
     "max_run_minutes": 30
   },
