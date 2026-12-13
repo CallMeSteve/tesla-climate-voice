@@ -24,8 +24,10 @@ permissions:
   checks: read
   issues: read
   actions: read
+# One group per PR: a single shared group cancels pending runs, so PRs lost their decision
+# until the hourly run (finding 20).
 concurrency:
-  group: merge-gate
+  group: merge-gate-${{ github.event.workflow_run.pull_requests[0].number || inputs.pr || github.run_id }}
   cancel-in-progress: false
 jobs:
   gate:
