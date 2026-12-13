@@ -40,3 +40,4 @@ source = ["src"]
 source_paths = ["src/tesla_climate_voice/core/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 pytest_add_cli_args = ["-p", "no:cacheprovider", "--disable-socket", "--hypothesis-seed=0"]
+
