@@ -265,10 +265,26 @@ DISABLE = "mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestI
 
 
 def act(gh, repo: str, number: int, result: dict, sha: str, node_id: str, auto_merge_enabled: bool) -> None:
-    """Post the merge-gate status, then turn auto-merge on or off."""
-    gh.post(f"/repos/{repo}/statuses/{sha}", {"state": result["state"], "context": GATE_CONTEXT,
-                                               "description": status_description(result)})
-    if result["auto_merge"] and not auto_merge_enabled:
-        gh.graphql(ENABLE, {"id": node_id})
-    elif not result["auto_merge"] and auto_merge_enabled:
-        gh.graphql(DISABLE, {"id": node_id})
+    """Turn auto-merge on or off, and post the merge-gate status.
+
+    Order for a pass: post `pending`, turn on auto-merge, then post `success`. GitHub refuses to turn on
+    auto-merge for a PR that is already mergeable ("clean status"), so the success status must come
+    last (finding 26). If auto-merge cannot be turned on, the status is `failure`.
+    """
+    def post(state: str, desc: str) -> None:
+        gh.post(f"/repos/{repo}/statuses/{sha}", {"state": state, "context": GATE_CONTEXT, "description": desc[:140]})
+
+    desc = status_description(result)
+    if not result["auto_merge"]:
+        post(result["state"], desc)
+        if auto_merge_enabled:
+            gh.graphql(DISABLE, {"id": node_id})
+        return
+    if not auto_merge_enabled:
+        post("pending", desc)
+        try:
+            gh.graphql(ENABLE, {"id": node_id})
+        except Exception as exc:  # noqa: BLE001 - never leave a success status without auto-merge
+            post("failure", f"decision=refuse reason=auto-merge-not-enabled {str(exc)[:60]}")
+            raise
+    post("success", desc)

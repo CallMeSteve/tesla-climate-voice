@@ -8,9 +8,8 @@ permissions:
   contents: write
   actions: read
   pull-requests: read
-concurrency:
-  group: ledger
-  cancel-in-progress: false
+# No shared group: a shared group cancels pending runs and loses records (finding 20).
+# Parallel writes retry on a conflict (cli._ledger_write).
 jobs:
   ledger:
     name: ledger
