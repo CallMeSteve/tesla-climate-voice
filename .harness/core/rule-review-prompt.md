@@ -11,3 +11,5 @@ Decide:
 
 Answer with one JSON object only, no other text, with exactly these keys:
 {"verdict": "pass" or "reject", "rule_changed": "...", "what_it_allowed_before": "...", "what_it_allows_after": "...", "risk": "low" or "medium" or "high"}
+
+
