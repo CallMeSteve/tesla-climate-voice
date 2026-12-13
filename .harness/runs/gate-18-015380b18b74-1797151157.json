@@ -1,0 +1,18 @@
+{
+ "pr_number": 18,
+ "change_class": "product",
+ "decision": "refuse",
+ "reason": [
+  "check-missing:revert-check",
+  "check-not-green:core-lint",
+  "check-not-green:pr-size",
+  "check-not-green:ratchets",
+  "check-not-green:retry-cap",
+  "check-not-green:revert",
+  "check-not-green:secret-scan",
+  "check-not-green:v1-checks",
+  "hold-removed-not-owner"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:39:17.265672+00:00"
+}
