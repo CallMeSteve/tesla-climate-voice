@@ -70,14 +70,28 @@ def installation_token(repo: str) -> str:
     return call("POST", f"/app/installations/{inst['id']}/access_tokens", f"Bearer {jwt}")["token"]
 
 
+HELPER = os.path.join(HOME, ".local", "bin", "git-credential-harness-app")
+HELPER_TEXT = """#!/bin/sh
+# git credential helper for the Agent App installation token (written by local_runner)
+[ "$1" = "get" ] || exit 0
+T=$(sed -n 's#https://x-access-token:\\(.*\\)@github.com#\\1#p' "$HOME/.harness-agent/git-credentials")
+echo "username=x-access-token"; echo "password=$T"
+"""
+
+
 def write_git_credential(repo: str) -> None:
-    """git uses a store file that only this user can read, through a helper named harness-app."""
+    """Store the 1-hour token in a file only this user can read. git reads it through a helper
+    script named harness-app. (A `store --file=... # comment` helper drops the `get` action,
+    so git asked for a password and hung: finding 19.)"""
     token = installation_token(repo)
     fd = os.open(CRED, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     os.write(fd, f"https://x-access-token:{token}@github.com\n".encode())
     os.close(fd)
-    subprocess.run(["git", "config", "--global", "credential.helper", f"store --file={CRED} # harness-app"],
-                   check=True)
+    os.makedirs(os.path.dirname(HELPER), exist_ok=True)
+    with open(HELPER, "w", encoding="utf-8") as f:
+        f.write(HELPER_TEXT)
+    os.chmod(HELPER, 0o700)
+    subprocess.run(["git", "config", "--global", "credential.helper", HELPER], check=True)
 
 
 def task_is_approved(gh, repo: str, number: int, config: dict, purpose: str = "task") -> bool:

@@ -297,8 +297,15 @@ def _ledger_write(gh, name: str, record: dict) -> None:
         sha = gh.get(f"/repos/{repo}/commits/main")["sha"]
         gh.post(f"/repos/{repo}/git/refs", {"ref": "refs/heads/harness-ledger", "sha": sha})
     content = base64.b64encode(json.dumps(record, indent=1).encode()).decode()
-    gh.put(f"/repos/{repo}/contents/.harness/runs/{name}.json",
-           {"message": f"ledger: {name}", "content": content, "branch": "harness-ledger"})
+    import time
+    for attempt in range(5):
+        try:
+            gh.put(f"/repos/{repo}/contents/.harness/runs/{name}.json",
+                   {"message": f"ledger: {name}", "content": content, "branch": "harness-ledger"})
+            return
+        except Exception:  # noqa: BLE001 - branch head moved (409); retry with backoff
+            time.sleep(2 + 3 * attempt)
+    print(f"ledger: could not write {name} after 5 tries")
 
 
 def cmd_ledger(a) -> int:
