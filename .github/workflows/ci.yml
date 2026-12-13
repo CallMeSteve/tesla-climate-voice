@@ -1,0 +1,299 @@
+# CI checks for each PR (AM2 C0, V1 to V6, Q1 to Q3, L2, M3, M8). Core file: the agent cannot change it.
+# Every job runs the harness scripts and the config from main ("trusted") against the PR tree ("pr").
+# Jobs that run PR code have a read-only token. Only the setup bundle runs before main has a harness
+# ("bootstrap", KIT-OVERRIDES O6 rule 5).
+name: ci
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+env:
+  PR: ${{ github.event.pull_request.number }}
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  config_gate:
+    name: config-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: C0 config gate
+        run: python -m harness.cli config-gate --root pr
+
+
+  v1_checks:
+    name: v1-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Install the pinned dev tools (from the trusted requirements)
+        run: python -m pip install -q -r "$TRUSTED/requirements-dev.txt"
+      - name: Format check
+        run: python -m harness.cli run format_check --root pr --trusted "$TRUSTED"
+      - name: Lint
+        run: python -m harness.cli run lint --root pr --trusted "$TRUSTED"
+      - name: Type check
+        run: python -m harness.cli run typecheck --root pr --trusted "$TRUSTED"
+      - name: Harness lint rules (Q1, Q2, V3)
+        run: python -m harness.cli lint-rules --root pr --trusted "$TRUSTED"
+      - name: Tests, one re-run on failure (V1, V5)
+        run: python -m harness.cli run test --root pr --trusted "$TRUSTED" --rerun
+      - name: Invariant suite (Q3)
+        run: python -m harness.cli run test tests/invariants/ --root pr --trusted "$TRUSTED"
+      - name: Mutation tests
+        run: python -m harness.cli run mutation_test --root pr --trusted "$TRUSTED"
+
+
+  ratchets:
+    name: ratchets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Install the pinned dev tools (from the trusted requirements)
+        run: python -m pip install -q -r "$TRUSTED/requirements-dev.txt"
+      - name: Ratchets against main (V3)
+        run: python -m harness.cli ratchets --root pr --base-dir "$TRUSTED" --trusted "$TRUSTED"
+
+
+  pr_size:
+    name: pr-size
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: PR size (V6)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m harness.cli pr-size --pr "$PR" --trusted "$TRUSTED" $BOOTSTRAP
+
+
+  assertions:
+    name: assertions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Changed and removed assertions (V2)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m harness.cli test-integrity --pr "$PR" --trusted "$TRUSTED"
+
+
+  regression_proof:
+    name: regression-proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: "${{ github.event.pull_request.base.sha }}", path: base, persist-credentials: false }
+      - name: Install the pinned dev tools (from the trusted requirements)
+        run: python -m pip install -q -r "$TRUSTED/requirements-dev.txt"
+      - name: Bug test fails on base, passes on head (V4)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m harness.cli regression-proof --pr "$PR" --root pr --base-dir base --trusted "$TRUSTED"
+
+
+  secret_scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Secrets and personal data in added lines (S5)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m harness.cli secret-scan --pr "$PR" --trusted "$TRUSTED"
+
+
+  core_lint:
+    name: core-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Core lint (O14 rule 3, O22 rule 2)
+        run: python -m harness.cli core-lint --root pr
+
+
+  classify:
+    name: classify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Change class (M3, O13)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m harness.cli classify --pr "$PR" --trusted "$TRUSTED"
+
+
+  retry_cap:
+    name: retry-cap
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Retry cap (L2, O24)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m harness.cli retry-cap --pr "$PR" --trusted "$TRUSTED"
+
+
+  revert:
+    name: revert
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      checks: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - name: Select the trusted harness (V1)
+        run: |
+          if [ -f trusted/.harness/core/harness/cli.py ]; then T="$PWD/trusted"; B=""
+          else echo "::warning::bootstrap: main has no harness yet, so the PR copy is used (setup bundle only, O6)"; T="$PWD/pr"; B="--bootstrap"; fi
+          { echo "TRUSTED=$T"; echo "BOOTSTRAP=$B"; echo "PYTHONPATH=$T/.harness/core"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Revert check (M8)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: git -C pr fetch -q origin main && python -m harness.cli revert-check --pr "$PR" --repo-dir pr --trusted "$TRUSTED"
+
