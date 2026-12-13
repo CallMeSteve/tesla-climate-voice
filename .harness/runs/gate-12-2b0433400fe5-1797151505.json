@@ -1,0 +1,10 @@
+{
+ "pr_number": 12,
+ "change_class": "loosen",
+ "decision": "refuse",
+ "reason": [
+  "rule-review-reject"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:45:05.309799+00:00"
+}
