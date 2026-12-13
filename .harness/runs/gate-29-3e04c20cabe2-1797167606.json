@@ -1,0 +1,10 @@
+{
+ "pr_number": 29,
+ "change_class": "core",
+ "decision": "refuse",
+ "reason": [
+  "core-label-not-owner"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T13:13:26.885401+00:00"
+}
