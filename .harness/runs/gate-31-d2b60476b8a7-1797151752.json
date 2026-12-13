@@ -1,0 +1,10 @@
+{
+ "pr_number": 31,
+ "change_class": "loosen",
+ "decision": "refuse",
+ "reason": [
+  "loosen-wait"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:49:12.040050+00:00"
+}
