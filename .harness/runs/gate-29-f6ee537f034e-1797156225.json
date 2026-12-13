@@ -1,0 +1,12 @@
+{
+ "pr_number": 29,
+ "change_class": "core",
+ "decision": "refuse",
+ "reason": [
+  "check-not-green:ratchets",
+  "check-not-green:v1-checks",
+  "core-label-not-owner"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T10:03:45.492612+00:00"
+}
