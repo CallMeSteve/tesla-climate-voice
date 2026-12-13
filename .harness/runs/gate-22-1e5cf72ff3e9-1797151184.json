@@ -1,0 +1,18 @@
+{
+ "pr_number": 22,
+ "change_class": "core",
+ "decision": "refuse",
+ "reason": [
+  "check-missing:config-gate",
+  "check-missing:core-lint",
+  "check-missing:pr-size",
+  "check-missing:ratchets",
+  "check-missing:regression-proof",
+  "check-missing:retry-cap",
+  "check-missing:secret-scan",
+  "check-missing:v1-checks",
+  "core-label-not-owner"
+ ],
+ "auto_merge": false,
+ "timestamp": "2026-12-13T08:39:44.586004+00:00"
+}
