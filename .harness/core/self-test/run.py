@@ -324,7 +324,17 @@ ACCEPT = {
          and merges(base_facts())),
 }
 
+def act_order() -> bool:
+    """Finding 26: success status only after auto-merge is on; pending first."""
+    gh = FakeGitHub({})
+    res = gate.decide(base_facts(), CONFIG, POLICY)
+    gate.act(gh, "o/r", 7, res, "a" * 40, "PR_x", auto_merge_enabled=False)
+    kinds = [(w[0], w[1] if w[0] == "GRAPHQL" else w[2].get("state")) for w in gh.writes]
+    return kinds == [("POST", "pending"), ("GRAPHQL", "mutation"), ("POST", "success")]
+
+
 EXTRA_ACCEPT = {
+    "gate-act-order": act_order,
     "tighten-config": lambda: cls([fake_file(".harness/config.json")], CONFIG,
                                   _with_limit("max_pr_lines", CONFIG["limits"]["max_pr_lines"] - 50))["class"] == "tighten",
     "loosen-config": lambda: cls([fake_file(".harness/config.json")], CONFIG,
