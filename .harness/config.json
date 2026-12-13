@@ -5,7 +5,9 @@
   "repo_visibility": "public",
   "github_plan": "free",
   "tech_stack": "Python 3.12, ruff, mypy, pytest + hypothesis, mutmut",
-  "pure_logic_paths": ["src/tesla_climate_voice/core/"],
+  "pure_logic_paths": [
+    "src/tesla_climate_voice/core/"
+  ],
   "commands": {
     "format_check": "ruff format --check .",
     "lint": "ruff check .",
@@ -15,14 +17,17 @@
   },
   "invariants_test_path": "tests/invariants/",
   "limits": {
-    "max_pr_lines": 400,
+    "max_pr_lines": 350,
     "reviewer_line_trigger": 150,
     "max_red_ci_runs": 3,
     "max_run_minutes": 30
   },
   "model_access_mode": "signed-in-cli",
   "rule_reviewer_location": "pc-runner",
-  "rule_reviewer_chain": ["codex (OpenAI)", "kimi (Moonshot AI)"],
+  "rule_reviewer_chain": [
+    "codex (OpenAI)",
+    "kimi (Moonshot AI)"
+  ],
   "owner_github_user_id": "8635072",
   "agent_github_login": "tesla-climate-voice-agent[bot]",
   "reviewer_github_login": "tesla-climate-voice-reviewer[bot]"
