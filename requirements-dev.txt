@@ -1,0 +1,8 @@
+# Pinned dev tools. A change here is a rule change (loosen class).
+coverage==7.18.0
+hypothesis==6.173.2
+mutmut==3.10.0
+mypy==2.4.1
+pytest==9.2.0
+pytest-socket==0.8.1
+ruff==0.17.7

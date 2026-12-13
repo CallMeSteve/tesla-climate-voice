@@ -1,0 +1,30 @@
+# Fact ledger (AM2 L1). Core file. Writes facts only to the harness-ledger branch. No control reads it.
+name: ledger
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+concurrency:
+  group: ledger
+  cancel-in-progress: false
+jobs:
+  ledger:
+    name: ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event.workflow_run.head_repository.full_name == github.repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Write one fact record
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONPATH: .harness/core
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python -m harness.cli ledger --run-id "$RUN_ID"

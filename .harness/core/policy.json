@@ -1,0 +1,31 @@
+{
+  "core_policy_version": "0.3.1-automerge-v2+kit-0.9",
+  "merge_method": "squash",
+  "max_auto_merges_per_day": 5,
+  "daily_limit_counts": "agent-merges-only",
+  "gate_schedule_cron": "17 * * * *",
+  "approval_function": ".harness/core/harness/approval.py:issue_is_approved",
+  "auto_merge_actor": "github-actions[bot]",
+  "ruleset_bypass": "none",
+  "core_change_label": "core-change",
+  "label_actor_check": "core-change and approved: latest labeled event, actor id == owner_github_user_id, after latest push",
+  "approval_sources": "owner-opened issue, owner approved label, or Agent App sub-issue of an owner-opened epic (depth 1)",
+  "retry_cap_auto_reset": "park 24h, reset once, then abandon",
+  "hold_check": "label present from any actor = refuse; latest hold event unlabeled by non-owner = refuse",
+  "loosen_wait_hours": 24,
+  "max_loosen_merges_per_week": 2,
+  "rule_reviewer_model": "chain (see reviewer config, KIT-OVERRIDES O25): codex > kimi",
+  "rule_reviewer_location": "pc-runner",
+  "trusted_rule_review_source": "tesla-climate-voice-reviewer[bot]",
+  "core_paths": [".github/", ".harness/core/"],
+  "rule_paths": [".harness/config.json", "DECISIONS.md", "tests/", "fixtures/", "pyproject.toml", "requirements-dev.txt", "scripts/"],
+  "rule_path_suffixes": [".lock", "-lock.json", ".lockfile"],
+  "ledger_path": ".harness/runs/",
+  "required_checks": ["config-gate", "v1-checks", "ratchets", "pr-size", "test-integrity", "regression-proof", "secret-scan", "core-lint", "change-class", "retry-cap", "revert-check", "self-test"],
+  "tighten_directions": {
+    "limits.max_pr_lines": "down",
+    "limits.reviewer_line_trigger": "down",
+    "limits.max_red_ci_runs": "down",
+    "limits.max_run_minutes": "down"
+  }
+}

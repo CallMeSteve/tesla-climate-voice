@@ -1,0 +1,52 @@
+# Merge gate (AM2 M2, M5, M7, M8, M9; KIT-OVERRIDES O1, O15, O16, O17, O21, O23, O24). Core file.
+# Runs from main only. Checks out no PR code and runs no agent text. Posts the merge-gate status and
+# turns auto-merge on or off. GitHub then merges when every required check passes.
+name: merge-gate
+on:
+  workflow_run:
+    workflows: [ci, self-test]
+    types: [completed]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number (empty = all open PRs)
+        required: false
+      self_check:
+        description: Post a self-check merge-gate status on the head of main (O17 smoke test)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+  checks: read
+  issues: read
+  actions: read
+concurrency:
+  group: merge-gate
+  cancel-in-progress: false
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONPATH: .harness/core
+          AUTO_MERGE: ${{ vars.AUTO_MERGE }}
+          RULE_CHANGES: ${{ vars.RULE_CHANGES }}
+          SETUP_END_UTC: ${{ vars.SETUP_END_UTC }}
+          RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
+          SELF_CHECK: ${{ inputs.self_check }}
+        run: |
+          if [ "$SELF_CHECK" = "true" ]; then python -m harness.cli gate --self-check; exit $?; fi
+          if [ -n "$RUN_PR" ]; then python -m harness.cli gate --pr "$RUN_PR"; else python -m harness.cli gate; fi
