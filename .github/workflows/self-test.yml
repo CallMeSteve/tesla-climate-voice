@@ -1,0 +1,26 @@
+# Harness self-test (AM2 H1, KIT-OVERRIDES O11, O18). Core file.
+name: self-test
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  self_test:
+    name: self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: pr, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: trusted, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Planted violations and must-accept cases
+        run: |
+          if [ -f trusted/.harness/core/self-test/run.py ]; then T=trusted; else echo "::warning::bootstrap: PR copy (O6)"; T=pr; fi
+          SELF_TEST_ROOT="$PWD/pr" PYTHONPATH="$T/.harness/core" python "$T/.harness/core/self-test/run.py"
